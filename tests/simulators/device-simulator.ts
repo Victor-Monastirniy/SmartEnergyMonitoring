@@ -7,7 +7,7 @@ const client = mqtt.connect(BROKER_URL, {
     connectTimeout: 4000,
     // Налаштування "Останньої волі" для миттєвого оновлення статусу
     will: {
-        topic: 'sensor/data', // Можна використовувати окремий топік, але наш React чекає активності тут
+        topic: 'sensor/data',
         payload: Buffer.from(JSON.stringify({ status: 'offline' })),
         qos: 1,
         retain: true
@@ -33,7 +33,6 @@ client.on('connect', () => {
         const solarI = Number((2.0 + Math.random() * 1.5).toFixed(2));
         const solarW = solarV * solarI;
 
-        // 3. Зарядка (MPPT) - беремо 98% від сонця
         const chargeW = solarW * 0.98;
         const chargeI = Number((chargeW / (batteryV + 0.4)).toFixed(2));
 
@@ -52,10 +51,10 @@ client.on('connect', () => {
         };
 
         client.publish('sensor/data', JSON.stringify(payload), { qos: 0 });
-        console.log(`📤 Sent: Solar ${solarW.toFixed(0)}W | Load ${totalLoadW.toFixed(0)}W`);
+        console.log(`Sent: Solar ${solarW.toFixed(0)}W | Load ${totalLoadW.toFixed(0)}W`);
     }, 2000); // Відправляємо кожні 2 секунди для плавності графіків
 });
 
 client.on('error', (err) => {
-    console.error('❌ MQTT Error:', err);
+    console.error('MQTT Error:', err);
 });
