@@ -2,7 +2,7 @@ import mqtt from 'mqtt';
 import { InfluxDB, Point } from '@influxdata/influxdb-client';
 import * as dotenv from 'dotenv';
 
-// 1. Завантаження конфігурації з .env[cite: 2]
+// 1. Завантаження конфігурації з .env
 dotenv.config();
 
 const {
@@ -13,7 +13,7 @@ const {
     INFLUX_BUCKET
 } = process.env;
 
-// 2. Ініціалізація клієнта InfluxDB[cite: 2, 5]
+// 2. Ініціалізація клієнта InfluxDB
 const influxDB = new InfluxDB({
     url: INFLUX_URL!,
     token: INFLUX_TOKEN!

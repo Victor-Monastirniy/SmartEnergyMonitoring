@@ -1,6 +1,6 @@
 import mqtt from 'mqtt';
 
-const BROKER_URL = 'mqtt://localhost:1883'; // Для Node.js використовуємо mqtt://
+const BROKER_URL = 'mqtt://mosquitto:1883'; // Для Node.js використовуємо mqtt://localhost:1883
 const client = mqtt.connect(BROKER_URL, {
     clientId: 'ESP32_Solar_Simulator',
     clean: true,

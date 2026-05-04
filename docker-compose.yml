@@ -1,0 +1,76 @@
+services:
+  # База даних
+  influxdb:
+    image: influxdb:2-alpine
+    container_name: influxdb_iot
+    ports:
+      - "8086:8086"
+    volumes:
+      - influxdb_data:/var/lib/influxdb2 # Дані зберігатимуться тут, навіть якщо контейнер перезавантажиться
+    environment:
+      - DOCKER_INFLUXDB_INIT_MODE=setup
+      - DOCKER_INFLUXDB_INIT_USERNAME=admin
+      - DOCKER_INFLUXDB_INIT_PASSWORD=password12345
+      - DOCKER_INFLUXDB_INIT_ORG=my-home
+      - DOCKER_INFLUXDB_INIT_BUCKET=energy_monitor
+
+  # MQTT Брокер
+  mosquitto:
+    image: eclipse-mosquitto:latest
+    container_name: mqtt_broker
+    volumes:
+      # Використовуємо ПОВНИЙ шлях для надійності (крапка означає поточну папку)
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf
+      # ЦЕЙ РЯДОК ГАРАНТУЄ ЗАВАНТАЖЕННЯ КОНФІГУ
+    command: mosquitto -c /mosquitto/config/mosquitto.conf
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+
+  app-gateway:
+    build:
+      context: ./microservices/api-gateway
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    depends_on:
+      - influxdb
+    # Вказуємо шлях до .env для gateway
+    env_file: ./microservices/api-gateway/.env
+
+  # 3. Ingestor (Скрипт, що переписує дані з MQTT в InfluxDB)
+  ingestor:
+    build:
+      context: ./microservices/ingestor
+      dockerfile: Dockerfile
+    depends_on:
+      - mosquitto
+      - influxdb
+    env_file: ./microservices/ingestor/.env # Використовує ваші змінні з .env
+
+  # 4. Device Simulator (Ваш файл device-simulator_2.ts)
+  simulator:
+    build:
+      context: ./tests
+      dockerfile: Dockerfile
+    depends_on:
+      - mosquitto
+
+  # 5. React App (Фронтенд)
+  dashboard:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:5173" # Стандартний порт Vite (або 3000, якщо у вас CRA)
+    volumes:
+      - ./frontend:/app               # Прокидаємо ваш код у контейнер
+      - /app/node_modules     # Окремий розділ для модулів (щоб не затерти їх локальними)
+    environment:
+      - WATCHPACK_POLLING=true # Допомагає Docker помітити зміни у файлах на Windows/Mac
+    depends_on:
+      - mosquitto
+
+# КРИТИЧНО ВАЖЛИВИЙ БЛОК: Оголошення всіх volumes
+volumes:
+  influxdb_data: # <--- Це те, чого не вистачало
